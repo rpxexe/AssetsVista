@@ -9,6 +9,8 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.123",
+    "@ai-sdk/openai": "^4.0.122",
     "@hookform/resolvers": "^3.10.0",
     "@radix-ui/react-alert-dialog": "^1.1.6",
     "@radix-ui/react-avatar": "^1.1.2",
@@ -29,6 +31,7 @@
     "@tanstack/react-query": "^5.67.2",
     "@tanstack/react-table": "^8.20.6",
     "@types/qrcode": "^1.5.6",
+    "ai": "^7.0.178",
     "axios": "^1.7.9",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

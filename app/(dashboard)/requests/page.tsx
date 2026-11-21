@@ -13,6 +13,7 @@ import {
 } from "@/components/skeletons/AppSkeletons";
 import { format } from "date-fns";
 import { Check, ClipboardList, Loader2, Plus, Search, Trash2, X } from "lucide-react";
+import { RequestTriageDialog } from "@/components/ai/RequestTriageDialog";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -618,6 +619,11 @@ function RequestsPageContent() {
                     <TableCell className="text-right">
                       {row.status === "pending" ? (
                         <div className="inline-flex items-center gap-1">
+                          <RequestTriageDialog
+                            requestId={String(row._id)}
+                            itemName={row.item_name}
+                            requesterName={row.requester_name}
+                          />
                           {permissions.canFulfillRequests && (
                             <Button
                               size="sm"

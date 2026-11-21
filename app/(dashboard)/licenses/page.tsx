@@ -3,6 +3,7 @@
 import React from "react";
 import { SkeletonSuspense } from "skullet/react";
 import LicenseForm from "@/components/forms/Licenses/LicenseForm";
+import { LicenseOptimizerDialog } from "@/components/ai/LicenseOptimizerDialog";
 import { LicenseTable } from "@/components/tables/licenses";
 import { TablePageSkeleton } from "@/components/skeletons/AppSkeletons";
 
@@ -15,7 +16,8 @@ const Licenses = () => {
         <FileChartPie strokeWidth={2.2} size={30} />
         <h3 className="text-3xl font-semibold">All Licenses</h3>
       </div>
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        <LicenseOptimizerDialog />
         <LicenseForm />
       </div>
       <div className="grid grid-cols-1 gap-4">

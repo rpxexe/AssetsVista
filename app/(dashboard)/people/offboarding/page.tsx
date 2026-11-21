@@ -25,6 +25,7 @@ import {
   OffboardPersonDialog,
   OffboardTargetPerson,
 } from "@/components/people/OffboardPersonDialog";
+import { OffboardingAiBriefDialog } from "@/components/ai/OffboardingAiBriefDialog";
 import { SampleTableRows } from "@/components/skeletons/AppSkeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -456,6 +457,7 @@ export default function OffboardingCommandCenterPage() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          <OffboardingAiBriefDialog personId={String(p._id)} personName={p.name || `${p.first_name || ""} ${p.last_name || ""}`.trim() || "Employee"} />
                           <Link href={`/people/${p._id}`}>
                             <Button size="icon" variant="outline" className="h-8 w-8" title="View Profile">
                               <Eye className="h-4 w-4" />

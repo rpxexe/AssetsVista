@@ -14,6 +14,7 @@ import {
   Trash2,
   Wrench,
 } from "lucide-react";
+import { MaintenanceAdvisorDialog } from "@/components/ai/MaintenanceAdvisorDialog";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -312,13 +313,15 @@ export default function MaintenancesPage() {
           </div>
         </div>
 
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogTrigger asChild>
-            <Button size="sm" className="gap-1.5">
-              <Plus className="h-4 w-4" />
-              Log Maintenance
-            </Button>
-          </DialogTrigger>
+        <div className="flex items-center gap-2">
+          <MaintenanceAdvisorDialog />
+          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+            <DialogTrigger asChild>
+              <Button size="sm" className="gap-1.5">
+                <Plus className="h-4 w-4" />
+                Log Maintenance
+              </Button>
+            </DialogTrigger>
           <DialogContent className="sm:max-w-[520px]">
             <DialogHeader>
               <DialogTitle>Log Asset Maintenance</DialogTitle>
@@ -461,6 +464,7 @@ export default function MaintenancesPage() {
           </DialogContent>
         </Dialog>
       </div>
+    </div>
 
       {/* Filters & Export Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">

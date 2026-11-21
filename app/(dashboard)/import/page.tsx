@@ -25,10 +25,19 @@ import {
 } from "lucide-react";
 import { Skeleton } from "skullet/react";
 
+import { InvoiceScannerDialog } from "@/components/ai/InvoiceScannerDialog";
 import { SampleTableRows } from "@/components/skeletons/AppSkeletons";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -165,6 +174,12 @@ export default function SmartImportPage() {
   const [headers, setHeaders] = useState<string[]>([]);
   const [rawRows, setRawRows] = useState<Record<string, string | number | boolean | null>[]>([]);
   const [columnMap, setColumnMap] = useState<Record<string, string>>({});
+  const [isAiMapping, setIsAiMapping] = useState(false);
+  const [aiReasonings, setAiReasonings] = useState<
+    Record<string, { confidence: number; reasoning: string }>
+  >({});
+  const [aiApiKeyModalOpen, setAiApiKeyModalOpen] = useState(false);
+  const [aiModelUsed, setAiModelUsed] = useState<string>("");
 
   const [previewFilter, setPreviewFilter] = useState<"all" | "valid" | "errors" | "skipped">("all");
   const [simulating, setSimulating] = useState(false);
@@ -188,11 +203,75 @@ export default function SmartImportPage() {
       setHeaders(parsed.headers);
       setRawRows(parsed.rows);
       setColumnMap(autoMapSpreadsheetHeaders(parsed.headers, targetEntity));
+      setAiReasonings({});
       setDryRunResult(null);
       setCommitResult(null);
     },
     []
   );
+
+  const handleAiAutoMap = async () => {
+    if (headers.length === 0) return;
+    setIsAiMapping(true);
+    try {
+      const sampleRows = rawRows.slice(0, 5);
+      const res = await axios.post("/api/ai/automap", {
+        entityType,
+        headers,
+        sampleRows,
+      });
+
+      if (res.data?.notConfigured) {
+        setAiApiKeyModalOpen(true);
+        return;
+      }
+
+      if (res.data?.success && Array.isArray(res.data.mappings)) {
+        const newMap = { ...columnMap };
+        const reasons: Record<string, { confidence: number; reasoning: string }> = {};
+
+        let mappedCount = 0;
+        for (const m of res.data.mappings) {
+          if (m.targetFieldKey && m.spreadsheetHeader) {
+            newMap[m.spreadsheetHeader] = m.targetFieldKey;
+            mappedCount++;
+          }
+          if (m.reasoning && m.spreadsheetHeader) {
+            reasons[m.spreadsheetHeader] = {
+              confidence: m.confidence ?? 1,
+              reasoning: m.reasoning,
+            };
+          }
+        }
+
+        setColumnMap(newMap);
+        setAiReasonings(reasons);
+        if (res.data.modelUsed) {
+          setAiModelUsed(res.data.modelUsed);
+        }
+
+        toast({
+          title: "AI Auto-Mapping Complete",
+          description:
+            res.data.summary ||
+            `Successfully mapped ${mappedCount} columns with Vercel AI SDK (${res.data.modelUsed || "Gemini"}).`,
+        });
+      } else {
+        throw new Error(res.data?.message || "Failed to auto-map columns with AI.");
+      }
+    } catch (err) {
+      toast({
+        title: "AI Auto-Mapping Notice",
+        description: getClientErrorMessage(
+          err,
+          "Could not complete AI auto-mapping. You can still use Rule-Based mapping."
+        ),
+        variant: "destructive",
+      });
+    } finally {
+      setIsAiMapping(false);
+    }
+  };
 
   const handleFileSelected = async (file: File | undefined) => {
     if (!file) return;
@@ -538,9 +617,12 @@ export default function SmartImportPage() {
 
             {/* File Dropzone */}
             <div className="rounded-xl border bg-card p-5 space-y-4">
-              <Label className="text-sm font-semibold">
-                2. Upload CSV or Excel Workbook (.csv, .xlsx, .xls)
-              </Label>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label className="text-sm font-semibold">
+                  2. Upload CSV or Excel Workbook (.csv, .xlsx, .xls)
+                </Label>
+                <InvoiceScannerDialog />
+              </div>
 
               <div
                 onDragOver={(e) => {
@@ -764,16 +846,34 @@ export default function SmartImportPage() {
                 <strong>{headers.length}</strong> columns in <strong>{filename}</strong>.
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="default"
+                size="sm"
+                className="gap-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white shadow-sm"
+                disabled={isAiMapping}
+                onClick={handleAiAutoMap}
+              >
+                {isAiMapping ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="h-3.5 w-3.5" />
+                )}
+                AI Auto-Map Columns
+              </Button>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 className="gap-1.5"
-                onClick={() => setColumnMap(autoMapSpreadsheetHeaders(headers, entityType))}
+                onClick={() => {
+                  setColumnMap(autoMapSpreadsheetHeaders(headers, entityType));
+                  setAiReasonings({});
+                }}
               >
                 <RefreshCw className="h-3.5 w-3.5" />
-                Auto-Map Columns
+                Rule-Based Map
               </Button>
               <Button
                 type="button"
@@ -787,6 +887,26 @@ export default function SmartImportPage() {
               </Button>
             </div>
           </div>
+
+          {Object.keys(aiReasonings).length > 0 && (
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-purple-500/30 bg-purple-500/10 px-3.5 py-2.5 text-xs text-purple-900 dark:text-purple-200">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 shrink-0 text-purple-600 dark:text-purple-400" />
+                <span>
+                  <strong>AI Column Mapping Active:</strong> Analyzed header semantics &amp; sample values with Vercel AI SDK ({aiModelUsed || "Gemini"}). Review mappings below or adjust any dropdown as needed.
+                </span>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-6 text-[11px] px-2 text-purple-900 dark:text-purple-200 hover:bg-purple-500/20"
+                onClick={() => setAiReasonings({})}
+              >
+                Clear AI Hints
+              </Button>
+            </div>
+          )}
 
           {/* Required Fields Status Pills */}
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -839,7 +959,17 @@ export default function SmartImportPage() {
 
                   return (
                     <TableRow key={header}>
-                      <TableCell className="font-mono text-xs font-medium">{header}</TableCell>
+                      <TableCell className="align-top py-3">
+                        <div className="space-y-1">
+                          <span className="font-mono text-xs font-medium">{header}</span>
+                          {aiReasonings[header] && (
+                            <div className="flex items-start gap-1 text-[11px] text-purple-700 dark:text-purple-300">
+                              <Sparkles className="h-3 w-3 shrink-0 mt-0.5 text-purple-600 dark:text-purple-400" />
+                              <span>{aiReasonings[header].reasoning}</span>
+                            </div>
+                          )}
+                        </div>
+                      </TableCell>
                       <TableCell className="text-xs text-muted-foreground max-w-md truncate">
                         {samples.length > 0 ? samples.join("  |  ") : <em>(empty)</em>}
                       </TableCell>
@@ -1269,6 +1399,60 @@ export default function SmartImportPage() {
           </div>
         </Skeleton>
       </div>
+
+      {/* AI Key Configuration Modal */}
+      <Dialog open={aiApiKeyModalOpen} onOpenChange={setAiApiKeyModalOpen}>
+        <DialogContent className="sm:max-w-[480px]">
+          <DialogHeader>
+            <div className="flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-500/15 text-purple-600 dark:text-purple-400">
+                <Sparkles className="h-4 w-4" />
+              </div>
+              <DialogTitle>Configure AI Provider</DialogTitle>
+            </div>
+            <DialogDescription className="text-xs pt-1">
+              To enable intelligent column auto-mapping and IT copilot queries powered by the Vercel AI SDK, configure an API key in your environment.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 py-2 text-xs">
+            <p className="text-muted-foreground">
+              Add either Google Gemini (recommended, free tier available) or OpenAI to your{" "}
+              <code className="font-mono bg-muted px-1.5 py-0.5 rounded text-[11px]">.env.local</code> file:
+            </p>
+            <div className="rounded-lg border bg-muted/60 p-3 font-mono text-[11px] space-y-1 overflow-x-auto select-all">
+              <p className="text-muted-foreground"># Free key at aistudio.google.com</p>
+              <p className="text-foreground">GEMINI_API_KEY=&quot;your-gemini-api-key&quot;</p>
+              <p className="text-muted-foreground mt-2"># Or OpenAI</p>
+              <p className="text-foreground">OPENAI_API_KEY=&quot;your-openai-api-key&quot;</p>
+            </div>
+            <p className="text-muted-foreground">
+              After adding the key to <code className="font-mono text-[11px]">.env.local</code>, restart your Next.js server and click &ldquo;AI Auto-Map Columns&rdquo; again.
+            </p>
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setAiApiKeyModalOpen(false);
+                setColumnMap(autoMapSpreadsheetHeaders(headers, entityType));
+              }}
+            >
+              Use Rule-Based Mapping
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => setAiApiKeyModalOpen(false)}
+            >
+              Got It
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 
 import { AlertBellMenu } from "@/components/dashboard/AlertBellMenu";
+import { AiCopilotSheet } from "@/components/ai/AiCopilotSheet";
 import { CommandDialogForm } from "@/components/Form";
 import { ModeToggle } from "@/components/ModeToggle";
 import { NavigationMenuHeader } from "@/components/navigation";
@@ -100,6 +101,7 @@ export function DashboardHeaderActions() {
         </div>
 
         <div className="flex items-center gap-2">
+          <AiCopilotSheet />
           <Link href="/requests?create=1">
             <Button size="sm" className="gap-1.5">
               <Plus className="h-4 w-4" />
@@ -198,6 +200,7 @@ export function DashboardHeaderActions() {
         <CommandDialogForm />
       </div>
       <div className="w-1/3 flex justify-end items-center gap-2">
+        <AiCopilotSheet />
         <NavigationMenuHeader />
         <AlertBellMenu />
         <ModeToggle />

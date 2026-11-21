@@ -83,9 +83,15 @@ AssetsVista adopts Snipe-IT’s battle-tested ITAM mental model (Assets, License
 - **Automated Offboarding Command Center (`/people/offboarding`)**: Surfaces overdue & upcoming departing employees with hardware dollar exposure, active logins, and active API keys, plus 1-click [`OffboardPersonDialog`](components/people/OffboardPersonDialog.tsx) clearance ([`POST /api/core/people/[id]/offboard`](app/api/core/people/%5Bid%5D/offboard/route.ts)).
 - **Profile Dossier (`/people/[id]`)**: Assigned assets, dollar valuation, software seats, sign-off sheet modal, activity logs, and direct offboarding clearance.
 
-### 4. Smart CSV & Excel Importer (`/import`)
-- Supports **Assets, People, Licenses, Accessories, Consumables, Components, Locations, Suppliers, and Categories** ([`lib/importSchemas.ts`](lib/importSchemas.ts)).
-- Features multi-sheet Excel (`.xlsx` / `.xls`) + CSV parsing, 1-click starter templates (CSV & `.xlsx`), Snipe-IT column alias auto-mapping, upsert with blank preservation, auto-creation of missing taxonomy entities ([`app/api/import/route.ts`](app/api/import/route.ts)), **Zero-Write Pre-Flight Dry Run**, **Export Failed Rows CSV**, and persistent import audit history ([`models/ImportJob.model.ts`](models/ImportJob.model.ts)).
+### 4. Vercel AI SDK Integration Suite & Smart Importer
+- **Global AI IT Copilot (`components/ai/AiCopilotSheet.tsx`)**: Global streaming ITAM assistant embedded in the top dashboard navigation, powered by `POST /api/ai/chat` using Vercel AI SDK `streamText` for querying assets, checking policies, drafting emails, and summarizing fleet health.
+- **Smart Column Auto-Mapping (`POST /api/ai/automap`)**: Analyzes unconventional spreadsheet column headers and sample data patterns using Google Gemini or OpenAI with structured Zod outputs.
+- **AI SaaS & License Cost Optimizer (`components/ai/LicenseOptimizerDialog.tsx` & `POST /api/ai/license-optimizer`)**: Automatically analyzes active software licenses, unused seats, and renewal timelines to identify ghost seats and project annual dollar savings.
+- **AI Hardware Reliability & Lemon Advisor (`components/ai/MaintenanceAdvisorDialog.tsx` & `POST /api/ai/maintenance-advisor`)**: Evaluates cumulative repair costs against asset book value to deliver authoritative Replace vs. Repair verdicts and diagnose lemon failure patterns.
+- **AI Offboarding Risk & Return Letter Generator (`components/ai/OffboardingAiBriefDialog.tsx` & `POST /api/ai/offboarding-brief`)**: Computes 0-100 hardware flight risk scores and drafts personalized, itemized equipment return letters ready to send to departing employees.
+- **AI Hardware Request Policy Triage (`components/ai/RequestTriageDialog.tsx` & `POST /api/ai/request-triage`)**: Evaluates employee item requests against departmental IT policy and automatically matches available stock items from inventory.
+- **Multimodal AI Invoice & PO Scanner (`components/ai/InvoiceScannerDialog.tsx` & `POST /api/ai/scan-invoice`)**: Vision-powered document parser extracting supplier names, PO numbers, purchase costs, line items, and serial numbers directly from uploaded invoice images and receipts.
+- **Multi-Sheet Importer Engine (`/import`)**: Multi-sheet Excel (`.xlsx` / `.xls`) + CSV parsing, 1-click starter templates (CSV & `.xlsx`), Snipe-IT column alias auto-mapping, upsert with blank preservation, auto-creation of missing taxonomy entities ([`app/api/import/route.ts`](app/api/import/route.ts)), **Zero-Write Pre-Flight Dry Run**, **Export Failed Rows CSV**, and persistent import audit history ([`models/ImportJob.model.ts`](models/ImportJob.model.ts)).
 
 ### 5. Dashboards, Search, Bulk Operations & Reports
 - Role-tailored dashboards (`/admin`) featuring color-coded interactive `RadialGraph` status filtering, Recent Activity, Calendar Up Next, Low Inventory, Needs Attention, Locations, and Categories summaries—all wrapped in **Skullet** (`skullet`) skeletons.
@@ -197,7 +203,7 @@ components/
 ├── setup/                   # SetupWizard component
 ├── skeletons/               # AppSkeletons (Skullet wrappers & Table/Dossier skeletons)
 ├── tables/                  # TanStack data tables + TaxonomyBulkBar
-└── ui/                      # shadcn/ui primitives (Plus Jakarta Sans theme)
+└── ui/                      # shadcn/ui primitives (SF Pro theme)
 Data/                        # Sidebar & navigation metadata (navData.ts)
 hooks/                       # usePermissions, useBulkSelection, useCachedOptions, use-toast, use-mobile
 lib/                         # apiKeys, apiKeyFormat, importSchemas, peopleDirectory, rbac, session, serverAuth, exportData
